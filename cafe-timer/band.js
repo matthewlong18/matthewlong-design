@@ -1,4 +1,7 @@
-/* The café band: lofi music, café sounds and the end bell, all made live with Web Audio. No audio files. */
+/* The café's sound. Real recordings live in /cafe-timer/audio/. If one can't load, the code-made
+   version below plays instead, so the timer is never silent. To add a song: drop the .mp3 in
+   audio/ and add its name to SONGS. With two or more, they play in turn and "Next record" shows. */
+const SONGS=['slow-pour.mp3'],AUDIO='/cafe-timer/audio/';
 function makeBand(AC){
   let c,master,bus,verb,room,noise,timer,bar=0,when=0,rec=0,on=false,bellNodes=[],bellAt=0;
   const hz=m=>440*2**((m-69)/12),R=Math.random;
@@ -53,19 +56,38 @@ function makeBand(AC){
     bar++;if(bar%32===0)rec=(rec+1)%REC.length;
     return q*4;
   }
+  /* ---- recordings ---- */
+  const clip={},player=new Map;let song=0,want=false,hall,cafeOn=false,loading;
+  const get=async f=>{const a=await fetch(AUDIO+f);if(!a.ok)throw a.status;return a};
+  function load(){ // short sounds and the café loop, fetched once on the first tap
+    return loading??=Promise.all(['cup.mp3','gong.mp3','cafe-loop.mp3'].map(async f=>{try{clip[f]=await c.decodeAudioData(await(await get(f)).arrayBuffer())}catch{}})).then(()=>{if(bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}})}
+  function shot(f,t,v){const s=c.createBufferSource();s.buffer=clip[f];s.connect(gain(v,master));s.start(t);return s}
+  const VOL=.9;let ramp;
+  function glide(a,to){clearInterval(ramp);if(to)a.play().catch(()=>{if(want)coded(true)});ramp=setInterval(()=>{const d=to-a.volume;if(Math.abs(d)<.04){a.volume=to;clearInterval(ramp);if(!to)a.pause()}else a.volume+=Math.sign(d)*.04},40)}
+  async function track(){const f=SONGS[song];if(!player.has(f)){const a=new Audio;a.volume=0;player.set(f,a);a.onended=()=>{if(SONGS.length>1)skip();else{a.currentTime=0;a.play()}};
+      try{a.src=URL.createObjectURL(await(await get(f)).blob())}catch{player.delete(f);throw 0}}return player.get(f)}
+  async function spin(){try{const a=await track();if(want&&a===player.get(SONGS[song]))glide(a,VOL)}catch{if(want)coded(true)}}
+  function skip(){const a=player.get(SONGS[song]);if(a){clearInterval(ramp);a.pause();a.currentTime=0;a.volume=0}song=(song+1)%SONGS.length;if(want)spin()}
+  function coded(v){on=v;if(v&&when<c.currentTime)when=0;tick();fade(bus,v?1.1:0,v?.5:.25)}
+  async function seats(v){cafeOn=v;await load();if(v!==cafeOn)return;const f=clip['cafe-loop.mp3'];
+    if(!f)return fade(room,v?.15:0,.6);
+    if(!hall){hall=gain(0,master);const s=c.createBufferSource();s.buffer=f;s.loop=true;s.loopStart=.2;s.loopEnd=28.2;s.connect(hall);s.start(0,.2)}
+    fade(hall,v?CAFE:0,.6)}
+  const CAFE=.45;
   let nextClink=0;
   function tick(){const now=c.currentTime;if(on){if(when<now)when=now+.1;while(when<now+5)when+=play(when)}
     if(now>nextClink-3){if(nextClink>now)clink(nextClink);nextClink=Math.max(now,nextClink)+4+R()*9}}
   const fade=(n,v,s)=>{n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(v,c.currentTime,s)};
-  const start=()=>{init();c.resume?.();timer??=setInterval(tick,800)};
+  const start=()=>{init();c.resume?.();load();timer??=setInterval(tick,800)};
   const unbell=()=>{for(const o of bellNodes)try{o.stop()}catch{}bellNodes=[];bellAt=0};
-  const bellAtTime=t=>{bellNodes=[];[[0,76],[.9,79],[1.8,84]].forEach(([d,m])=>{for(const [k,v] of [[1,.2],[2.76,.06],[5.4,.025]])bellNodes.push(tone(hz(m)*k,t+d,v,.005,3/k**.5,master))})};
+  const bellAtTime=t=>{if(clip['gong.mp3']){bellNodes=[shot('gong.mp3',t,.9)];return}bellNodes=[];[[0,76],[.9,79],[1.8,84]].forEach(([d,m])=>{for(const [k,v] of [[1,.2],[2.76,.06],[5.4,.025]])bellNodes.push(tone(hz(m)*k,t+d,v,.005,3/k**.5,master))})};
   return{wake:start,
-    music(v){start();on=v;if(v&&when<c.currentTime)when=0;tick();fade(bus,v?1.1:0,v?.5:.25)},
-    cafe(v){start();fade(room,v?.15:0,.6)},
-    next(){rec=(rec+1)%REC.length;bar=0},
+    songs:SONGS.length,
+    music(v){start();want=v;if(v)spin();else{const a=player.get(SONGS[song]);if(a&&!a.paused)glide(a,0);coded(false)}},
+    cafe(v){start();seats(v)},
+    next(){skip()},
     bell(s){if(!c)return;unbell();if(s>0){bellAt=c.currentTime+s;bellAtTime(bellAt)}},
-    clink(){if(c&&c.state==='running')for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
+    clink(){if(!c||c.state!=='running'||!(want||cafeOn))return;if(clip['cup.mp3'])shot('cup.mp3',c.currentTime+.3,.8);else for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
     ring(){if(!c)return;if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
     _render(o,kind){init(o);if(kind==='music'){bus.gain.value=1.1;on=true;let t=.1;while(t<o.length/o.sampleRate-4)t+=play(t)}else{room.gain.value=.5;clink(2);clink(5)}return o.startRendering()}};
 }
