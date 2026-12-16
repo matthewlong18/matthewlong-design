@@ -144,6 +144,11 @@ function count(){ // add the work done since we last looked, never past the end 
   const now=Math.min(Date.now(),end);if(now>work.at){work.ms+=now-work.at;work.at=now}
   if(Date.now()-saved>5e3||now===end)keep();
 }
+/* A cup takes 20 minutes of work in a row. Cups on the bar stay all day, but Reset, a pause over 5 minutes
+   or a gap over 35 (the longest break plus 5) empties the one being filled. */
+const WARM=5*60e3,GAP=35*60e3,cold=()=>state==='off'&&mode==='work'&&Date.now()-work.at>WARM;
+function spill(){work.ms-=work.ms%CUP;work.rest=Math.min(work.rest,work.ms)}
+const hold=()=>{count();left=Math.max(0,end-(mode==='work'?work.at:Date.now()))};
 /* Pomodoro breaks: 5 minutes for every 25 worked since the last break, plus 15 more each time the day
    passes another 4 pomodoros (100 minutes). To the nearest 5, 30 at most. work.rest = work done at the last break. */
 const longOne=ms=>(ms/6e4+.5)/100|0;
@@ -157,7 +162,7 @@ let owed=store.get().owed,told=false;
 const owe=l=>{owed=l;store.set({owed:l})};
 function cupCall(n){ // "Finish it!" owns the last 5 minutes, so an hour call due then waits for the next Start
   const l=lineFor(n);if(left>(total<9e5?6e4:31e4))setTimeout(()=>Band.say(l),550);else if(/hour|legendary/.test(l))owe({l,day:day()})}
-function startCall(){if(work.ms<1e3)Band.say('hour-one');else if(owed?.day===day())Band.say(owed.l);owe(null)}
+function startCall(){if(owed?.day===day())Band.say(owed.l);owe(null)}
 function finishCall(){ // 5 minutes to go
   if(left>3e5)told=false;
   if(told||state!=='on'||mode!=='work'||total<9e5||left>3e5||left<9e4)return;
@@ -165,7 +170,7 @@ function finishCall(){ // 5 minutes to go
 
 function paint(){
   if(state==='on')left=Math.max(0,end-Date.now());
-  count();pour();finishCall();
+  count();if(cold()&&work.ms%CUP){spill();ui()}pour();finishCall();
   const t=fmt(left),p=1-left/total;
   if($('clock').textContent!==t){$('clock').textContent=t;$('clock').classList.toggle('long',t.length>5)}
   const T=state==='ready'?'Quests and Coffee':state==='done'?(mode==='work'?'Time’s up':'Break’s over'):t+(mode==='work'?' · Quests and Coffee':' · Break');if(document.title!==T)document.title=T;
@@ -185,22 +190,22 @@ function ui(){
   $('sets').hidden=asked||(brk&&state!=='done');$('breaks').hidden=!asked;
   const gift=earned(work.ms+(state==='ready'?total:0));if(asked)$('rest').textContent=`Take your ${gift} min break`;
   $('more').hidden=state==='ready';$('reset').hidden=state==='ready';$('reset').textContent=brk&&state!=='done'?'End break':'Reset';
-  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?'Paused. Your coffee’s still warm.':state==='ready'?`Finish up, earn a ${gift} min break.`:brk?'Break’s over. Ready when you are.':longOne(work.ms)>longOne(work.rest)?`${longOne(work.ms)*100} min today. This one’s a long break.`:'Time’s up. Go stretch, you earned it.';
+  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?brk?'Break paused.':cold()?'Coffee went cold. This cup starts over.':'Paused. Coffee stays warm for 5 min.':state==='ready'?`Finish up, earn a ${gift} min break.`:brk?'Break’s over. Ready when you are.':longOne(work.ms)>longOne(work.rest)?`${longOne(work.ms)*100} min today. This one’s a long break.`:'Time’s up. Go stretch, you earned it.';
   wake();keep();
 }
 function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
-function run(){count();work.at=Date.now();end=Date.now()+left;state='on';Band.wake();Band.bell(left/1000,mode==='work');ui()}
+function run(){count();const now=work.at=Date.now();end=now+left;state='on';Band.wake();Band.bell(left/1000,mode==='work');ui()}
 function go(){
-  if(state==='on'){count();left=Math.max(0,end-Date.now());state='off';Band.bell(0);ui();return}
+  if(state==='on'){hold();state='off';Band.bell(0);ui();return}
   if(state==='done'){mode='work';left=total=mins*60e3}
-  const fresh=state!=='off';if(fresh)track('cafe_timer_start',{minutes:mins,season:'winter'});
+  const fresh=state!=='off';if(fresh&&Date.now()-work.at>GAP){spill();work.rest=work.ms}if(fresh)track('cafe_timer_start',{minutes:mins,season:'winter'});
   run();if(fresh)startCall();
 }
 function finish(){state='done';left=0;Band.ring();track(mode==='work'?'cafe_timer_done':'cafe_timer_break_done',{minutes:Math.round(total/6e4),season:'winter'});ui();stir()}
-$('go').onclick=go;$('reset').onclick=()=>set(mins);
+$('go').onclick=go;$('reset').onclick=()=>{count();if(mode==='work'&&(state==='on'||state==='off'))spill();set(mins)};
 $('rest').onclick=()=>{count();const m=earned(work.ms);work.rest=work.ms;mode='break';total=left=m*6e4;track('cafe_timer_break',{minutes:m});run();paint()};
 $('more').onclick=()=>{if(state==='done'){total=left=3e5;run();paint();return}
-  if(state==='on'){count();left=Math.max(0,end-Date.now())}left+=3e5;total+=3e5;if(state==='on')run();else keep();paint()};
+  if(state==='on')hold();left+=3e5;total+=3e5;if(state==='on')run();else keep();paint()};
 $('own').oninput=e=>set(+e.target.value);
 let lock=null;async function wake(){try{if(state==='on'&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(state!=='on'&&lock)lock.release()}catch{}}
 document.addEventListener('visibilitychange',()=>{paint();wake()});

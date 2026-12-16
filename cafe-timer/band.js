@@ -3,7 +3,7 @@
    audio/ and add its name to SONGS. With two or more, they play in turn and "Next record" shows. */
 const SONGS=['slow-pour.mp3'],AUDIO='/cafe-timer/audio/';
 /* What the announcer says as each cup lands. DAY is a 3 hour work day: a cup every 20 minutes, an hour call
-   every third one. "hour-one" plays at the day's first Start. From 3 hours on, BONUS goes round and round. */
+   every third one. From 3 hours on, BONUS goes round and round. */
 const DAY=['smooth','double-shot','hour-one-complete','impressive','flawless','final-hour','caffeinated','legendary'];
 const BONUS=['unstoppable','smooth','impressive','double-shot','flawless','caffeinated'];
 const lineFor=n=>DAY[n-1]||BONUS[(n-1-DAY.length)%BONUS.length];
@@ -65,7 +65,7 @@ function makeBand(AC){
   const clip={},player=new Map;let song=0,want=false,hall,cafeOn=false,loading;
   const get=async f=>{const a=await fetch(AUDIO+f);if(!a.ok)throw a.status;return a};
   function load(){ // short sounds and the café loop, fetched once on the first tap
-    return loading??=Promise.all(['cup.mp3','gong.mp3','cafe-loop.mp3','say-break.mp3','say-fight.mp3',...['hour-one','finish-it',...new Set([...DAY,...BONUS])].map(l=>`say-${l}.mp3`)].map(async f=>{try{clip[f]=await c.decodeAudioData(await(await get(f)).arrayBuffer())}catch{}})).then(()=>{if(bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}})}
+    return loading??=Promise.all(['cup.mp3','gong.mp3','cafe-loop.mp3','say-break.mp3','say-fight.mp3',...['finish-it',...new Set([...DAY,...BONUS])].map(l=>`say-${l}.mp3`)].map(async f=>{try{clip[f]=await c.decodeAudioData(await(await get(f)).arrayBuffer())}catch{}})).then(()=>{if(bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}})}
   function shot(f,t,v){const s=c.createBufferSource();s.buffer=clip[f];s.connect(gain(v,master));s.start(t);return s}
   let voice=true,bellWork=true,dipping;
   function dip(to,secs){ // the music steps back while he talks

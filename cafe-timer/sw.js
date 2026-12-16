@@ -1,6 +1,6 @@
 // Quests and Coffee offline cache. Loads fresh when online, falls back to the saved copy when offline.
 // Bump VERSION whenever a picture, icon or sound changes.
-const VERSION = 'cafe-timer-v4', P = '/cafe-timer/';
+const VERSION = 'cafe-timer-v5', P = '/cafe-timer/';
 const CORE = ['', 'band.js', 'blue.webp', 'gold.webp', 'night.webp', 'mask.png', 'manifest.webmanifest', 'icon-192.png'].map(f => P + f);
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cafe-timer-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
