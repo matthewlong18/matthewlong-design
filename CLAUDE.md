@@ -49,6 +49,12 @@ Matthew's personal portfolio. Matthew is a beginner: explain changes simply, kee
 - To add a recipe: copy `sauce-extractor.html`, change the name, promise, facts, ingredients, method, example and the three `sauce-extractor` paths, then add a row to the list in `cookbook/index.html`. Recipe card order: name and promise, facts (prep time, roast level = difficulty, serves), ingredients, method, the recipe with its copy button, a real example, chef's notes, Coffee Chat button.
 - Tracking: PostHog events `cookbook_copy`, `cookbook_download`, `cookbook_cta`, `cookbook_open_recipe`, each with the recipe name. LinkedIn links to a recipe use `?utm_source=linkedin&utm_campaign=steal-my-skill-NAME`.
 
+## Café Timer
+- `cafe-timer/` is a cosy focus timer, plain HTML. `/timer` redirects there (`vercel.json`). It installs like an app, same idea as Slothdoku: `manifest.webmanifest`, icons (master: `icon.svg`), `sw.js`. Bump `VERSION` in `sw.js` when a picture or icon changes.
+- The scene is `assets/cafe/copenhagen-blue.webp` split into three times of day (`gold`, `blue`, `night`) that crossfade as time runs down. `mask.png` marks what is outside the window, so snow falls behind Matthew.
+- `band.js` makes all sound live in code (lofi music, café sounds, end bell). No audio files.
+- PostHog events: `cafe_timer_start`, `cafe_timer_done` (both with minutes and season), `cafe_timer_install`.
+
 ## Workflow
 1. Make the change.
 2. Preview locally: `npx serve .` then open http://localhost:3000 (needs internet for the unpkg scripts and Google Fonts).

@@ -1,10 +1,13 @@
 {
   "cleanUrls": true,
   "redirects": [
-    { "source": "/slothdoku", "destination": "/games/slothdoku/", "permanent": false }
+    { "source": "/slothdoku", "destination": "/games/slothdoku/", "permanent": false },
+    { "source": "/timer", "destination": "/cafe-timer/", "permanent": false }
   ],
   "headers": [
     { "source": "/games/slothdoku/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/games/slothdoku/" }] },
-    { "source": "/games/slothdoku/manifest.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] }
+    { "source": "/games/slothdoku/manifest.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] },
+    { "source": "/cafe-timer/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/cafe-timer/manifest.webmanifest", "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }] }
   ]
 }
