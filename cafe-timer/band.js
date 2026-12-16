@@ -65,6 +65,7 @@ function makeBand(AC){
     cafe(v){start();fade(room,v?.38:0,.6)},
     next(){rec=(rec+1)%REC.length;bar=0},
     bell(s){if(!c)return;unbell();if(s>0){bellAt=c.currentTime+s;bellAtTime(bellAt)}},
+    clink(){if(c&&c.state==='running')for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
     ring(){if(!c)return;if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
     _render(o,kind){init(o);if(kind==='music'){bus.gain.value=1.1;on=true;let t=.1;while(t<o.length/o.sampleRate-4)t+=play(t)}else{room.gain.value=.5;clink(2);clink(5)}return o.startRendering()}};
 }

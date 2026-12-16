@@ -36,16 +36,22 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #scene{position:absolute;left:0;top:0;width:1200px;height:670px;transform-origin:0 0}
 #scene img{position:absolute;inset:0;width:1200px;height:670px;max-width:none}
 #fx{position:absolute;left:640px;top:0;width:560px;height:670px}
+#cups{position:absolute;left:530px;top:430px;width:130px;height:110px;overflow:visible}
+#cups .new{animation:drop .7s cubic-bezier(.3,1.5,.6,1)}
+@keyframes drop{from{transform:translateY(-34px);opacity:0}}
 .glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,190,100,.5),rgba(255,160,70,.16) 40%,transparent 70%);animation:flick 3.1s infinite ease-in-out}
 @keyframes flick{0%,100%{opacity:.55}18%{opacity:.9}31%{opacity:.6}47%{opacity:1}63%{opacity:.7}80%{opacity:.95}}
 #room::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,8,4,.82),rgba(14,8,4,.5) 30%,transparent 56%)}
 </style></head><body>
 <div id="room" aria-hidden="true"><div id="scene">
 <img src="/cafe-timer/blue.webp" alt=""><img id="gold" src="/cafe-timer/gold.webp" alt=""><img id="night" src="/cafe-timer/night.webp" alt="" style="opacity:0">
-<div id="glows"></div><canvas id="fx" width="840" height="1005"></canvas></div></div>
+<div id="glows"></div><svg id="cups" viewBox="530 430 130 110"></svg><canvas id="fx" width="840" height="1005"></canvas></div></div>
 <style>
 main{position:fixed;left:max(clamp(20px,4vw,72px),env(safe-area-inset-left));top:0;bottom:0;width:min(372px,42vw);display:flex;flex-direction:column;justify-content:center;gap:20px;text-shadow:0 1px 14px rgba(0,0,0,.6)}
 h1{font:600 20px/1.2 'Space Grotesk',sans-serif;margin:0;color:var(--amber)}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#tally{font-size:14px;color:var(--soft);white-space:nowrap}header h1{white-space:nowrap}
+#breaks button{flex:1}#breaks .pick{background:var(--amber);border-color:var(--amber);color:var(--ink);text-shadow:none}
 #clock{font:600 clamp(76px,9vw,124px)/.9 'Space Grotesk',sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin-left:-.04em}
 #clock.long{font-size:clamp(56px,6.6vw,92px)}
 #note{margin:0;color:var(--soft);min-height:24px}
@@ -74,21 +80,23 @@ footer .row{flex-wrap:nowrap}footer button{white-space:nowrap}
  #room{bottom:auto;height:calc(100% - 452px);min-height:34%}
  #room::after{background:linear-gradient(0deg,var(--ink),transparent 26%)}
  main{left:max(20px,env(safe-area-inset-left));right:20px;width:auto;max-width:560px;margin:auto;top:auto;height:452px;justify-content:flex-start;gap:13px;padding-bottom:50px}
+ header h1{font-size:18px}#tally{font-size:13px}
  #clock{font-size:84px}#clock.long{font-size:72px}
  #sound{padding-top:13px}
  footer{left:20px;right:20px;bottom:max(4px,env(safe-area-inset-bottom));justify-content:space-between;max-width:560px;margin:auto}
  .idle .fade{opacity:1}
  #add:not([hidden])~#full{display:none}
 }
-@media (max-height:560px) and (min-aspect-ratio:13/10){main{gap:9px}#clock,#clock.long{font-size:56px}#sound{padding-top:9px}.row button,.custom,#go,#reset,#more{height:44px}}
-@media (prefers-reduced-motion:reduce){.glow{animation:none}.fade{transition:none}}
+@media (max-height:560px) and (min-aspect-ratio:13/10){main{gap:9px}header h1{font-size:16px}#tally{font-size:13px}#clock,#clock.long{font-size:56px}#sound{padding-top:9px}.row button,.custom,#go,#reset,#more{height:44px}}
+@media (prefers-reduced-motion:reduce){.glow,#cups .new{animation:none}.fade{transition:none}}
 </style>
 <main>
-<h1 class="fade">Winter at the café</h1>
+<header class="fade"><h1 id="name">Winter at the café</h1><span id="tally"></span></header>
 <div id="clock" role="timer" aria-label="Time left">25:00</div>
 <div id="bar"><div id="fill"></div></div>
 <p id="note" aria-live="polite">Sunset now. It’s night when you’re done.</p>
 <div id="sets" class="row fade" role="group" aria-label="Minutes"></div>
+<div id="breaks" class="row fade" role="group" aria-label="Take a break" hidden><button data-b="5">5 min break</button><button data-b="15">15 min break</button></div>
 <div class="row fade"><button id="go">Start</button><button id="more">+5 min</button><button id="reset">Reset</button></div>
 <div id="sound" class="row fade"><button id="music" aria-pressed="false">Music</button><button id="cafe" aria-pressed="false">Café sounds</button><button id="next" hidden>Next record</button></div>
 </main>
@@ -102,40 +110,82 @@ const store={get(){try{return JSON.parse(localStorage.cafeTimer||'{}')}catch{ret
 /* ---- timer ---- */
 const PRE=[15,25,50,90];
 let mins=store.get().mins; if(!(mins>=1&&mins<=180))mins=25;
-let total=mins*60e3,left=total,end=0,state='ready',shown=0;
+let total=mins*60e3,left=total,end=0,state='ready',mode='work',shown=0;
 $('sets').innerHTML=PRE.map(m=>`<button data-m="${m}" aria-label="${m} minutes">${m}</button>`).join('')+'<label class="custom"><input id="own" type="number" inputmode="numeric" min="1" max="180" placeholder="Any" aria-label="Your own number of minutes">min</label>';
 const fmt=ms=>{const s=Math.ceil(ms/1000),h=s/3600|0,m=(s%3600)/60|0,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(s%60)}`:`${p(m)}:${p(s%60)}`};
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+
+/* ---- cups: one lands on the bar for every 20 minutes of work today. Breaks and pauses don't count. ---- */
+const CUP=20*60e3,day=()=>new Date().toDateString();
+let work=store.get().work,drawn=-1,saved=0;if(work?.day!==day())work={day:day(),ms:0,at:0};
+const SPOTS=[[603,517],[571,525],[586,503],[554,507]],RIM=['#ec6a26','#4f86c0','#f2a65a','#a8391a'],EACH=6;
+function cup(x,y,i,top,fresh){ // y is the foot of the cup; only the top cup shows its coffee
+  const s=i%2?-1:1,c=RIM[(i*3+(i/EACH|0))%4];
+  return`<g transform="translate(${x+(i%3-1)*.7} ${y})"><g class="${fresh?'new':''}" stroke="#3a2013" stroke-width="1.1" stroke-linejoin="round">
+  <path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke-width="4.200"/><path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke="#e9d9bd" stroke-width="2"/>
+  <path d="M-13 -15C-12.500 -6 -10 -1 -7 0Q0 2.600 7 0C10 -1 12.500 -6 13 -15Q0 -9.500 -13 -15Z" fill="#f3e6cd"/>
+  <path d="M4 -12.200Q9 -12.800 13 -15C12.500 -6 10 -1 7 0Q4.500 1 2.500 1.200Q5 -5 4 -12.200Z" fill="#cfa987" stroke="none" opacity=".75"/>
+  <path d="M-12.700 -11.500Q0 -6 12.700 -11.500L12.400 -9Q0 -3.600 -12.400 -9Z" fill="${c}" stroke="none"/>
+  ${top?'<ellipse cy="-15" rx="13" ry="4" fill="#f3e6cd"/><ellipse cy="-14.600" rx="10.600" ry="2.800" fill="#4a2818" stroke="none"/>':''}</g></g>`}
+function pour(){
+  const n=work.ms/CUP|0;
+  $('tally').textContent=(n?`${n} cup${n>1?'s':''} · next in `:'First cup in ')+Math.ceil((CUP-work.ms%CUP)/60e3)+' min';
+  if(n===drawn)return;
+  const isNew=drawn>=0&&n>drawn,show=Math.min(n,SPOTS.length*EACH);let out='';
+  for(const k of [3,2,0,1]){const from=k*EACH,c=Math.min(EACH,show-from);if(c<1)continue;
+    out+=`<ellipse cx="${SPOTS[k][0]+3}" cy="${SPOTS[k][1]+1}" rx="15" ry="4" fill="#2a130a" opacity=".35"/>`;
+    for(let j=c-1;j>=0;j--)out+=cup(SPOTS[k][0],SPOTS[k][1]-j*8,from+j,j===c-1,isNew&&from+j===n-1)}
+  $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink();track('cafe_timer_cup',{cups:n})}
+}
+function count(){ // add the work done since we last looked, never past the end of the timer
+  if(work.day!==day())work={day:day(),ms:0,at:Date.now()};
+  if(state!=='on'||mode!=='work')return;
+  const now=Math.min(Date.now(),end);if(now>work.at){work.ms+=now-work.at;work.at=now}
+  if(Date.now()-saved>5e3||now===end)keep();
+}
+/* remember a running or paused timer, so closing the app loses nothing */
+function keep(){saved=Date.now();store.set({work,run:state==='on'||state==='off'?{state,mode,end,left,total}:null})}
+addEventListener('pagehide',()=>{count();keep()});
+let lit=1;
+
 function paint(){
   if(state==='on')left=Math.max(0,end-Date.now());
+  count();pour();
   const t=fmt(left),p=1-left/total;
   if($('clock').textContent!==t){$('clock').textContent=t;$('clock').classList.toggle('long',t.length>5)}
-  const T=state==='ready'?'Winter café timer':state==='done'?'Time’s up':t+' · Winter café';if(document.title!==T)document.title=T;
+  const T=state==='ready'?'Winter café timer':state==='done'?(mode==='work'?'Time’s up':'Break’s over'):t+(mode==='work'?' · Winter café':' · Break');if(document.title!==T)document.title=T;
   $('fill').style.transform=`scaleX(${p})`;
-  shown+=(p-shown)*(Math.abs(p-shown)>.02?.05:1);
+  const day01=mode==='work'?p:1-p; // a break runs the light backwards, from night to sunset
+  shown+=(day01-shown)*(Math.abs(day01-shown)>.02?.05:1);
+  const b=+(1-.3*ease((shown-.5)/.5)).toFixed(2);if(b!==lit)$('cups').style.filter=`brightness(${lit=b})`;
   $('gold').style.opacity=1-ease(shown/.5);$('night').style.opacity=ease((shown-.5)/.5);
   if(state==='on'&&left<=0)finish();
 }
 function ui(){
-  $('go').textContent={ready:'Start',on:'Pause',off:'Resume',done:'Go again'}[state];
+  const brk=mode==='break',asked=state==='done'&&!brk;
+  $('name').textContent=brk?'Coffee break':'Winter at the café';
+  $('go').textContent=state==='on'?'Pause':state==='off'?'Resume':state==='ready'?'Start':brk?'Back to work':'Go again';
   for(const b of $('sets').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.m===mins);
   $('own').value=PRE.includes(mins)?'':mins;
-  $('more').hidden=state==='ready';$('reset').hidden=state==='ready';
-  $('note').textContent={ready:'Sunset now. It’s night when you’re done.',on:'Done at '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),off:'Paused. Your coffee’s still warm.',done:'Time’s up. Look how dark it got.'}[state];
-  wake();
+  $('sets').hidden=asked||(brk&&state!=='done');$('breaks').hidden=!asked;
+  for(const b of $('breaks').children)b.classList.toggle('pick',+b.dataset.b===(mins>=50?15:5));
+  $('more').hidden=state==='ready';$('reset').hidden=state==='ready';$('reset').textContent=brk&&state!=='done'?'End break':'Reset';
+  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?'Paused. Your coffee’s still warm.':state==='ready'?'Sunset now. It’s night when you’re done.':brk?'Break’s over. Ready when you are.':'Time’s up. Go stretch, you earned it.';
+  wake();keep();
 }
-function set(m){mins=m;store.set({mins:m});total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
-function run(){end=Date.now()+left;state='on';Band.wake();Band.bell(left/1000);ui()}
+function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
+function run(){count();work.at=Date.now();end=Date.now()+left;state='on';Band.wake();Band.bell(left/1000);ui()}
 function go(){
-  if(state==='on'){left=Math.max(0,end-Date.now());state='off';Band.bell(0);ui();return}
-  if(state==='done'){left=total=mins*60e3}
+  if(state==='on'){count();left=Math.max(0,end-Date.now());state='off';Band.bell(0);ui();return}
+  if(state==='done'){mode='work';left=total=mins*60e3}
   if(state!=='off')track('cafe_timer_start',{minutes:mins,season:'winter'});
   run();
 }
-function finish(){state='done';left=0;Band.ring();track('cafe_timer_done',{minutes:mins,season:'winter'});ui();stir();paint()}
+function finish(){state='done';left=0;Band.ring();track(mode==='work'?'cafe_timer_done':'cafe_timer_break_done',{minutes:Math.round(total/6e4),season:'winter'});ui();stir()}
 $('go').onclick=go;$('reset').onclick=()=>set(mins);
+$('breaks').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode='break';total=left=b.dataset.b*6e4;track('cafe_timer_break',{minutes:+b.dataset.b});run();paint()};
 $('more').onclick=()=>{if(state==='done'){total=left=3e5;run();paint();return}
-  if(state==='on')left=Math.max(0,end-Date.now());left+=3e5;total+=3e5;if(state==='on')run();paint()};
+  if(state==='on'){count();left=Math.max(0,end-Date.now())}left+=3e5;total+=3e5;if(state==='on')run();else keep();paint()};
 $('sets').onclick=e=>{const b=e.target.closest('button');if(b)set(+b.dataset.m)};
 $('own').onchange=e=>{const v=Math.round(+e.target.value);v>=1?set(Math.min(180,v)):ui()};
 $('own').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -174,5 +224,9 @@ let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('a
 $('add').onclick=async()=>{if(!ask)return;ask.prompt();const{outcome}=await ask.userChoice;ask=null;$('add').hidden=true;track('cafe_timer_install',{outcome})};
 if(matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches)$('full').style.display='none';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/cafe-timer/sw.js',{scope:'/cafe-timer/'}).catch(()=>{});
+/* pick up where we left off */
+{const s=store.get().run;if(s&&s.total>0&&(s.state==='off'||new Date(s.end).toDateString()===day()||s.end>Date.now())){({state,mode,end,left,total}=s)}}
+if(state==='on'&&mode==='work'&&!work.at)work.at=Date.now();
+shown=mode==='work'?1-(state==='on'?Math.max(0,end-Date.now()):left)/total:left/total;
 ui();paint();
 }</script></body></html>
