@@ -144,9 +144,9 @@ function count(){ // add the work done since we last looked, never past the end 
   const now=Math.min(Date.now(),end);if(now>work.at){work.ms+=now-work.at;work.at=now}
   if(Date.now()-saved>5e3||now===end)keep();
 }
-/* A cup takes 20 minutes of work in a row. Cups on the bar stay all day, but Reset, a pause over 5 minutes
+/* A cup takes 20 minutes of work in a row. Cups on the bar stay all day, but Reset, a pause over 10 minutes
    or a gap over 35 (the longest break plus 5) empties the one being filled. */
-const WARM=5*60e3,GAP=35*60e3,cold=()=>state==='off'&&mode==='work'&&Date.now()-work.at>WARM;
+const WARM=10*60e3,GAP=35*60e3,cold=()=>state==='off'&&mode==='work'&&Date.now()-work.at>WARM;
 function spill(){work.ms-=work.ms%CUP;work.rest=Math.min(work.rest,work.ms)}
 const hold=()=>{count();left=Math.max(0,end-(mode==='work'?work.at:Date.now()))};
 /* Pomodoro breaks: 5 minutes for every 25 worked since the last break, plus 15 more each time the day
@@ -190,7 +190,7 @@ function ui(){
   $('sets').hidden=asked||(brk&&state!=='done');$('breaks').hidden=!asked;
   const gift=earned(work.ms+(state==='ready'?total:0));if(asked)$('rest').textContent=`Take your ${gift} min break`;
   $('more').hidden=state==='ready';$('reset').hidden=state==='ready';$('reset').textContent=brk&&state!=='done'?'End break':'Reset';
-  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?brk?'Break paused.':cold()?'Coffee went cold. This cup starts over.':'Paused. Coffee stays warm for 5 min.':state==='ready'?`Finish up, earn a ${gift} min break.`:brk?'Break’s over. Ready when you are.':longOne(work.ms)>longOne(work.rest)?`${longOne(work.ms)*100} min today. This one’s a long break.`:'Time’s up. Go stretch, you earned it.';
+  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?brk?'Break paused.':cold()?'Coffee went cold. This cup starts over.':'Paused. Coffee stays warm for 10 min.':state==='ready'?`Finish up, earn a ${gift} min break.`:brk?'Break’s over. Ready when you are.':longOne(work.ms)>longOne(work.rest)?`${longOne(work.ms)*100} min today. This one’s a long break.`:'Time’s up. Go stretch, you earned it.';
   wake();keep();
 }
 function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
