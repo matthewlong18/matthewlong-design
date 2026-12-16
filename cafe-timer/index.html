@@ -71,6 +71,9 @@ button[aria-pressed=true]{background:var(--amber)!important;border-color:var(--a
 #go{flex:1;background:var(--orange);border-color:var(--orange);color:var(--ink);font-weight:600;font-size:18px;height:54px;text-shadow:none}
 #go:hover{background:#ff7f3c}
 #reset,#more{height:54px}
+#sound button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:15px;white-space:nowrap}
+.ear{width:18px;height:18px;flex:none;fill:currentColor;stroke:currentColor;stroke-width:1.600;stroke-linecap:round;stroke-linejoin:round}.ear .yes,.ear .no{fill:none}
+[aria-pressed=true] .no,[aria-pressed=false] .yes{display:none}
 #sound{border-top:1px solid rgba(243,235,221,.2);padding-top:18px}
 footer{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center;font-size:14px;text-shadow:0 1px 8px #000}
 footer a{color:var(--cream);padding:12px 0}
@@ -100,7 +103,7 @@ footer .row{flex-wrap:nowrap}footer button{white-space:nowrap}
 <div id="sets" class="row fade"><span>25 min</span><input id="own" type="range" min="25" max="180" step="5" aria-label="Session length"><span>3 h</span></div>
 <div id="breaks" class="row fade" hidden><button id="rest" class="pick"></button></div>
 <div class="row fade"><button id="go">Start</button><button id="more">+5 min</button><button id="reset">Reset</button></div>
-<div id="sound" class="row fade"><button id="music" aria-pressed="false">Music</button><button id="cafe" aria-pressed="false" aria-label="Café sounds">Café</button><button id="voice" aria-pressed="true">Announcer</button><button id="next" hidden>Next record</button></div>
+<div id="sound" class="row fade"><button id="music" aria-pressed="true"><svg class="ear" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="yes" d="M13 7.500q2 2.500 0 5M15.500 5.200q3.800 4.800 0 9.600"/><path class="no" d="m13.500 8 4 4m0-4-4 4"/></svg>Music</button><button id="cafe" aria-pressed="true" aria-label="Café sounds"><svg class="ear" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="yes" d="M13 7.500q2 2.500 0 5M15.500 5.200q3.800 4.800 0 9.600"/><path class="no" d="m13.500 8 4 4m0-4-4 4"/></svg>Café</button><button id="voice" aria-pressed="true"><svg class="ear" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="yes" d="M13 7.500q2 2.500 0 5M15.500 5.200q3.800 4.800 0 9.600"/><path class="no" d="m13.500 8 4 4m0-4-4 4"/></svg>Announcer</button><button id="next" hidden>Next record</button></div>
 </main>
 <footer class="fade"><a href="https://matthewlong.design/?utm_source=cafe-timer&utm_campaign=winter" target="_blank" rel="noopener">matthewlong.design</a><span class="row"><button id="add" hidden>Add to phone</button><button id="full" hidden>Full screen</button></span></footer>
 <script src="/cafe-timer/band.js"></script>
@@ -194,7 +197,7 @@ function ui(){
   wake();keep();
 }
 function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
-function run(){count();const now=work.at=Date.now();end=now+left;state='on';Band.wake();Band.bell(left/1000,mode==='work');ui()}
+function run(){count();const now=work.at=Date.now();end=now+left;state='on';Band.wake();jam();Band.bell(left/1000,mode==='work');ui()}
 function go(){
   if(state==='on'){hold();state='off';Band.bell(0);ui();return}
   if(state==='done'){mode='work';left=total=mins*60e3}
@@ -212,7 +215,12 @@ document.addEventListener('visibilitychange',()=>{paint();wake()});
 setInterval(paint,200);
 
 /* ---- sound and screen ---- */
-for(const k of ['music','cafe'])$(k).onclick=()=>{const on=$(k).getAttribute('aria-pressed')!=='true';$(k).setAttribute('aria-pressed',on);Band[k](on);if(k==='music')$('next').hidden=!on||Band.songs<2};
+// Music and Café are on unless you turned them off. Phones block sound until a tap, so they begin with Start.
+const playing={},hear=(k,on)=>{playing[k]=on;Band[k](on);if(k==='music')$('next').hidden=!on||Band.songs<2};
+function jam(){for(const k of ['music','cafe'])if(!playing[k]&&$(k).getAttribute('aria-pressed')==='true')hear(k,true)}
+for(const k of ['music','cafe']){$(k).setAttribute('aria-pressed',store.get()[k]!==false);
+  $(k).onclick=()=>{const on=$(k).getAttribute('aria-pressed')!=='true';$(k).setAttribute('aria-pressed',on);store.set({[k]:on});hear(k,on)}}
+addEventListener('click',()=>{if(state==='on')jam()}); // the app was reopened mid-timer: sound returns on the first tap
 const say=v=>{$('voice').setAttribute('aria-pressed',v);Band.announcer(v)};say(store.get().voice!==false);
 $('voice').onclick=()=>{const v=$('voice').getAttribute('aria-pressed')!=='true';store.set({voice:v});say(v)};
 $('next').onclick=()=>Band.next();
