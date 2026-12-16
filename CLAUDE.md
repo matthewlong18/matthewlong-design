@@ -53,7 +53,7 @@ Matthew's personal portfolio. Matthew is a beginner: explain changes simply, kee
 - `cafe-timer/` is a cosy focus timer, plain HTML. `/timer` redirects there (`vercel.json`). It installs like an app, same idea as Slothdoku: `manifest.webmanifest`, icons (master: `icon.svg`), `sw.js`. Bump `VERSION` in `sw.js` when a picture or icon changes.
 - The scene is `assets/cafe/copenhagen-blue.webp` split into three times of day (`gold`, `blue`, `night`) that crossfade as time runs down. `mask.png` marks what is outside the window, so snow falls behind Matthew.
 - `band.js` makes all sound live in code (lofi music, café sounds, end bell). No audio files.
-- Cups: every 20 minutes of work today (`CUP`) stacks a cup on the tip of the bar (`SPOTS`, drawn by `cup()`, 24 shown at most). Breaks and pauses don't count. It starts fresh at midnight. No streaks, on purpose.
+- Cups: every 20 minutes of work today (`CUP`) stacks a cup on the bar (drawn by `cup()`). Stacks are 3 high at most (`EACH`) and fill the 8 places in `SPOTS` in order, so 24 cups show. Breaks and pauses don't count. It starts fresh at midnight. No streaks, on purpose.
 - Breaks: when a work timer ends, it offers 5 or 15 minutes. During a break the light runs backwards, from night to sunset.
 - The day's work and a running timer are saved in `localStorage` (`cafeTimer`), so closing the app loses nothing.
 - PostHog events: `cafe_timer_start`, `cafe_timer_done` (both with minutes and season), `cafe_timer_cup`, `cafe_timer_break`, `cafe_timer_break_done`, `cafe_timer_install`.

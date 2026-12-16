@@ -62,7 +62,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .row button:hover{border-color:var(--amber)}
 #sets button{flex:1 1 0;padding:0 4px}
 button[aria-pressed=true]{background:var(--amber)!important;border-color:var(--amber);color:var(--ink);text-shadow:none}
-.custom{display:flex;align-items:center;gap:6px;flex:1.5 1 0;padding:0 10px;color:var(--soft)}
+.custom{display:flex;align-items:center;gap:3px;flex:1.7 1 0;padding:0 8px;color:var(--soft)}
 .custom:focus-within{border-color:var(--amber)}
 .custom input{width:100%;border:0;background:none;outline:0;color:var(--cream);-moz-appearance:textfield;appearance:textfield}
 .custom input::-webkit-inner-spin-button{display:none}
@@ -118,21 +118,22 @@ const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 /* ---- cups: one lands on the bar for every 20 minutes of work today. Breaks and pauses don't count. ---- */
 const CUP=20*60e3,day=()=>new Date().toDateString();
 let work=store.get().work,drawn=-1,saved=0;if(work?.day!==day())work={day:day(),ms:0,at:0};
-const SPOTS=[[603,517],[571,525],[586,503],[554,507]],RIM=['#ec6a26','#4f86c0','#f2a65a','#a8391a'],EACH=6;
+const SPOTS=[[609,511],[564,524],[490,549],[546,491],[470,507],[448,563],[588,495],[408,575]],RIM=['#c8672f','#5f7d99','#d99a55','#94452b'],EACH=3;
 function cup(x,y,i,top,fresh){ // y is the foot of the cup; only the top cup shows its coffee
   const s=i%2?-1:1,c=RIM[(i*3+(i/EACH|0))%4];
-  return`<g transform="translate(${x+(i%3-1)*.7} ${y})"><g class="${fresh?'new':''}" stroke="#3a2013" stroke-width="1.1" stroke-linejoin="round">
-  <path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke-width="4.200"/><path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke="#e9d9bd" stroke-width="2"/>
-  <path d="M-13 -15C-12.500 -6 -10 -1 -7 0Q0 2.600 7 0C10 -1 12.500 -6 13 -15Q0 -9.500 -13 -15Z" fill="#f3e6cd"/>
-  <path d="M4 -12.200Q9 -12.800 13 -15C12.500 -6 10 -1 7 0Q4.500 1 2.500 1.200Q5 -5 4 -12.200Z" fill="#cfa987" stroke="none" opacity=".75"/>
-  <path d="M-12.700 -11.500Q0 -6 12.700 -11.500L12.400 -9Q0 -3.600 -12.400 -9Z" fill="${c}" stroke="none"/>
-  ${top?'<ellipse cy="-15" rx="13" ry="4" fill="#f3e6cd"/><ellipse cy="-14.600" rx="10.600" ry="2.800" fill="#4a2818" stroke="none"/>':''}</g></g>`}
+  return`<g transform="translate(${x+(i%3-1)*.7} ${y})"><g class="${fresh?'new':''}" stroke="#4d2b1c" stroke-width=".9" stroke-linejoin="round">
+  <path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke-width="4.200"/><path d="M${s*12} -11.500C${s*20} -13 ${s*20} -3.500 ${s*9.5} -4.500" fill="none" stroke="#d9b88e" stroke-width="2"/>
+  <path d="M-13 -15C-12.500 -6 -10 -1 -7 0Q0 2.600 7 0C10 -1 12.500 -6 13 -15Q0 -9.500 -13 -15Z" fill="#e8caa0"/>
+  <path d="M4 -12.200Q9 -12.800 13 -15C12.500 -6 10 -1 7 0Q4.500 1 2.500 1.200Q5 -5 4 -12.200Z" fill="#b07f5c" stroke="none" opacity=".7"/>
+  <path d="M-12.700 -11.500Q0 -6 12.700 -11.500L12.400 -9Q0 -3.600 -12.400 -9Z" fill="${c}" stroke="none" opacity=".85"/>
+  ${top?'<ellipse cy="-15" rx="13" ry="4" fill="#e8caa0"/><ellipse cy="-14.600" rx="10.600" ry="2.800" fill="#4a2818" stroke="none"/>':''}</g></g>`}
 function pour(){
   const n=work.ms/CUP|0;
   $('tally').textContent=(n?`${n} cup${n>1?'s':''} · next in `:'First cup in ')+Math.ceil((CUP-work.ms%CUP)/60e3)+' min';
   if(n===drawn)return;
   const isNew=drawn>=0&&n>drawn,show=Math.min(n,SPOTS.length*EACH);let out='';
-  for(const k of [3,2,0,1]){const from=k*EACH,c=Math.min(EACH,show-from);if(c<1)continue;
+  for(const k of SPOTS.map((_,i)=>i).sort((a,b)=>SPOTS[a][1]-SPOTS[b][1])){ // back of the bar first
+    const from=k*EACH,c=Math.min(EACH,show-from);if(c<1)continue;
     out+=`<ellipse cx="${SPOTS[k][0]+3}" cy="${SPOTS[k][1]+1}" rx="15" ry="4" fill="#2a130a" opacity=".35"/>`;
     for(let j=c-1;j>=0;j--)out+=cup(SPOTS[k][0],SPOTS[k][1]-j*8,from+j,j===c-1,isNew&&from+j===n-1)}
   $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink();track('cafe_timer_cup',{cups:n})}
@@ -204,7 +205,7 @@ let quiet;function stir(){document.body.classList.remove('idle');clearTimeout(qu
 for(const t of ['pointermove','pointerdown','focusin'])addEventListener(t,stir);
 
 /* ---- picture ---- */
-function fit(){const r=$('room').getBoundingClientRect(),tall=innerWidth/innerHeight<1.3,s=Math.max(r.width/1200,r.height/670),c=tall?905:600;
+function fit(){const r=$('room').getBoundingClientRect(),tall=innerWidth/innerHeight<1.3,s=Math.max(r.width/1200,r.height/670),c=tall?815:600;
   const x=Math.min(0,Math.max(r.width-1200*s,r.width/2-c*s)),y=(r.height-670*s)*.6;$('scene').style.transform=`translate(${x}px,${y}px) scale(${s})`}
 addEventListener('resize',fit);fit();
 $('glows').innerHTML=[[515,490,150],[492,432,90],[655,397,80],[796,489,110]].map(([x,y,d],i)=>`<div class="glow" style="left:${x-d/2}px;top:${y-d/2}px;width:${d}px;height:${d}px;animation-delay:${-i*.83}s;animation-duration:${2.7+i*.37}s"></div>`).join('');
