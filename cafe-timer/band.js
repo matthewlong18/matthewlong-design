@@ -4,7 +4,7 @@
 const SONGS=['slow-pour.mp3'],AUDIO='/cafe-timer/audio/';
 /* What the announcer says as each cup lands. DAY is a 3 hour work day: a cup every 20 minutes, an hour call
    every third one. "hour-one" plays at the day's first Start. After 3 hours, BONUS goes round and round. */
-const DAY=['noice','double-shot','hour-two','impressive','flawless','final-hour','perfect-pour','caffeinated','legendary'];
+const DAY=['noice','double-shot','hour-one-complete','impressive','flawless','final-hour','perfect-pour','caffeinated','legendary'];
 const BONUS=['smooth','noice','unstoppable','impressive','perfect-pour','double-shot'];
 const lineFor=n=>DAY[n-1]||BONUS[(n-10)%BONUS.length];
 function makeBand(AC){
