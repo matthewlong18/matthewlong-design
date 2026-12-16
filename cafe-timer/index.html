@@ -53,19 +53,21 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 #tally{font-size:14px;color:var(--soft);white-space:nowrap}header h1{white-space:nowrap}
 #breaks button{flex:1}#breaks .pick{background:var(--amber);border-color:var(--amber);color:var(--ink);text-shadow:none}
 #clock{font:600 clamp(76px,9vw,124px)/.9 'Space Grotesk',sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin-left:-.04em}
-#clock.long{font-size:clamp(56px,6.6vw,92px)}
+#clock.long{font-size:clamp(56px,6.6vw,92px);line-height:calc(.9*clamp(76px,9vw,124px))}
 #note{margin:0;color:var(--soft);min-height:24px}
 #bar{height:4px;border-radius:4px;background:rgba(243,235,221,.22);overflow:hidden}
 #fill{height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:var(--orange)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row button,.custom{height:46px;border-radius:6px;border:1.5px solid rgba(243,235,221,.34);background:rgba(21,13,8,.55);padding:0 14px}
+.row button{height:46px;border-radius:6px;border:1.5px solid rgba(243,235,221,.34);background:rgba(21,13,8,.55);padding:0 14px}
 .row button:hover{border-color:var(--amber)}
-#sets button{flex:1 1 0;padding:0 4px}
+#sets{flex-wrap:nowrap;gap:12px;font-size:14px;color:var(--soft);white-space:nowrap}
 button[aria-pressed=true]{background:var(--amber)!important;border-color:var(--amber);color:var(--ink);text-shadow:none}
-.custom{display:flex;align-items:center;gap:3px;flex:1.7 1 0;padding:0 8px;color:var(--soft)}
-.custom:focus-within{border-color:var(--amber)}
-.custom input{width:100%;border:0;background:none;outline:0;color:var(--cream);-moz-appearance:textfield;appearance:textfield}
-.custom input::-webkit-inner-spin-button{display:none}
+#own{--at:0%;flex:1;height:46px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+#own::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--at),rgba(243,235,221,.28) var(--at))}
+#own::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--amber) var(--at),rgba(243,235,221,.28) var(--at))}
+#own::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--cream);border:3px solid var(--orange)}
+#own::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--cream);border:3px solid var(--orange)}
+#own:disabled{opacity:.4;cursor:default}
 #go{flex:1;background:var(--orange);border-color:var(--orange);color:var(--ink);font-weight:600;font-size:18px;height:54px;text-shadow:none}
 #go:hover{background:#ff7f3c}
 #reset,#more{height:54px}
@@ -81,22 +83,22 @@ footer .row{flex-wrap:nowrap}footer button{white-space:nowrap}
  #room::after{background:linear-gradient(0deg,var(--ink),transparent 26%)}
  main{left:max(20px,env(safe-area-inset-left));right:20px;width:auto;max-width:560px;margin:auto;top:auto;height:452px;justify-content:flex-start;gap:13px;padding-bottom:50px}
  header h1{font-size:18px}#tally{font-size:13px}
- #clock{font-size:84px}#clock.long{font-size:72px}
+ #clock{font-size:84px}#clock.long{font-size:72px;line-height:75.6px}
  #sound{padding-top:13px}
  footer{left:20px;right:20px;bottom:max(4px,env(safe-area-inset-bottom));justify-content:space-between;max-width:560px;margin:auto}
  .idle .fade{opacity:1}
  #add:not([hidden])~#full{display:none}
 }
-@media (max-height:560px) and (min-aspect-ratio:13/10){main{gap:9px}header h1{font-size:16px}#tally{font-size:13px}#clock,#clock.long{font-size:56px}#sound{padding-top:9px}.row button,.custom,#go,#reset,#more{height:44px}}
+@media (max-height:560px) and (min-aspect-ratio:13/10){main{gap:9px}header h1{font-size:16px}#tally{font-size:13px}#clock,#clock.long{font-size:56px;line-height:.9}#sound{padding-top:9px}.row button,#go,#reset,#more{height:44px}}
 @media (prefers-reduced-motion:reduce){.glow,#cups .new{animation:none}.fade{transition:none}}
 </style>
 <main>
 <header class="fade"><h1 id="name">Quests and Coffee</h1><span id="tally"></span></header>
 <div id="clock" role="timer" aria-label="Time left">25:00</div>
 <div id="bar"><div id="fill"></div></div>
-<p id="note" aria-live="polite">Sunset now. It’s night when you’re done.</p>
-<div id="sets" class="row fade" role="group" aria-label="Minutes"></div>
-<div id="breaks" class="row fade" role="group" aria-label="Take a break" hidden><button data-b="5">5 min break</button><button data-b="15">15 min break</button></div>
+<p id="note" aria-live="polite">Finish up, earn a 5 min break.</p>
+<div id="sets" class="row fade"><span>25 min</span><input id="own" type="range" min="25" max="180" step="5" aria-label="Session length"><span>3 h</span></div>
+<div id="breaks" class="row fade" hidden><button id="rest" class="pick"></button></div>
 <div class="row fade"><button id="go">Start</button><button id="more">+5 min</button><button id="reset">Reset</button></div>
 <div id="sound" class="row fade"><button id="music" aria-pressed="false">Music</button><button id="cafe" aria-pressed="false" aria-label="Café sounds">Café</button><button id="voice" aria-pressed="true">Announcer</button><button id="next" hidden>Next record</button></div>
 </main>
@@ -108,16 +110,14 @@ const track=(n,p)=>{try{window.posthog?.capture(n,p)}catch{}};
 const store={get(){try{return JSON.parse(localStorage.cafeTimer||'{}')}catch{return{}}},set(v){try{localStorage.cafeTimer=JSON.stringify({...this.get(),...v})}catch{}}};
 
 /* ---- timer ---- */
-const PRE=[15,25,50,90];
-let mins=store.get().mins; if(!(mins>=1&&mins<=180))mins=25;
+let mins=store.get().mins; mins=Math.min(180,Math.max(25,Math.round((mins||25)/5)*5)); // the slider: 25 minutes to 3 hours, in steps of 5
 let total=mins*60e3,left=total,end=0,state='ready',mode='work',shown=0;
-$('sets').innerHTML=PRE.map(m=>`<button data-m="${m}" aria-label="${m} minutes">${m}</button>`).join('')+'<label class="custom"><input id="own" type="number" inputmode="numeric" min="1" max="180" placeholder="Any" aria-label="Your own number of minutes">min</label>';
 const fmt=ms=>{const s=Math.ceil(ms/1000),h=s/3600|0,m=(s%3600)/60|0,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(s%60)}`:`${p(m)}:${p(s%60)}`};
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 
 /* ---- cups: one lands on the bar for every 20 minutes of work today. Breaks and pauses don't count. ---- */
 const CUP=20*60e3,day=()=>new Date().toDateString();
-let work=store.get().work,drawn=-1,saved=0;if(work?.day!==day())work={day:day(),ms:0,at:0};
+let work=store.get().work,drawn=-1,saved=0;if(work?.day!==day())work={day:day(),ms:0,at:0,rest:0};work.rest??=work.ms;
 const SPOTS=[[609,511],[564,524],[490,549],[546,491],[470,507],[448,563],[588,495],[408,575]],RIM=['#c8672f','#5f7d99','#d99a55','#94452b'],EACH=3;
 function cup(x,y,i,top,fresh){ // y is the foot of the cup; only the top cup shows its coffee
   const s=i%2?-1:1,c=RIM[(i*3+(i/EACH|0))%4];
@@ -139,11 +139,15 @@ function pour(){
   $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink();cupCall(n);track('cafe_timer_cup',{cups:n})}
 }
 function count(){ // add the work done since we last looked, never past the end of the timer
-  if(work.day!==day())work={day:day(),ms:0,at:Date.now()};
+  if(work.day!==day())work={day:day(),ms:0,at:Date.now(),rest:0};
   if(state!=='on'||mode!=='work')return;
   const now=Math.min(Date.now(),end);if(now>work.at){work.ms+=now-work.at;work.at=now}
   if(Date.now()-saved>5e3||now===end)keep();
 }
+/* Pomodoro breaks: 5 minutes for every 25 worked since the last break, plus 15 more each time the day
+   passes another 4 pomodoros (100 minutes). To the nearest 5, 30 at most. work.rest = work done at the last break. */
+const longOne=ms=>(ms/6e4+.5)/100|0;
+function earned(ms){const d=(ms-work.rest)/6e4;return Math.min(30,Math.max(5,Math.round(d/25)*5)+(longOne(ms)>longOne(work.rest)?15:0))}
 /* remember a running or paused timer, so closing the app loses nothing */
 function keep(){saved=Date.now();store.set({work,run:state==='on'||state==='off'?{state,mode,end,left,total}:null})}
 addEventListener('pagehide',()=>{count();keep()});
@@ -151,13 +155,12 @@ let lit=1;
 /* ---- announcer: hour calls, cup calls, and "Finish it!" near the end ---- */
 let owed=store.get().owed,told=false;
 const owe=l=>{owed=l;store.set({owed:l})};
-function cupCall(n){ // in the last minute the gong is next, so an hour call waits for the next Start
-  const l=lineFor(n);if(left>6e4)setTimeout(()=>Band.say(l),550);else if(/hour|legendary/.test(l))owe({l,day:day()})}
+function cupCall(n){ // "Finish it!" owns the last 5 minutes, so an hour call due then waits for the next Start
+  const l=lineFor(n);if(left>(total<9e5?6e4:31e4))setTimeout(()=>Band.say(l),550);else if(/hour|legendary/.test(l))owe({l,day:day()})}
 function startCall(){if(work.ms<1e3)Band.say('hour-one');else if(owed?.day===day())Band.say(owed.l);owe(null)}
-function finishCall(){ // 5 minutes to go, kept clear of any cup landing around then
+function finishCall(){ // 5 minutes to go
   if(left>3e5)told=false;
   if(told||state!=='on'||mode!=='work'||total<9e5||left>3e5||left<9e4)return;
-  const since=work.ms%CUP;if((work.ms>=CUP&&since<12e4)||CUP-since<3e4)return;
   told=true;Band.say('finish-it')}
 
 function paint(){
@@ -177,12 +180,12 @@ function ui(){
   const brk=mode==='break',asked=state==='done'&&!brk;
   $('name').textContent=brk?'Coffee break':'Quests and Coffee';
   $('go').textContent=state==='on'?'Pause':state==='off'?'Resume':state==='ready'?'Start':brk?'Back to work':'Go again';
-  for(const b of $('sets').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.m===mins);
-  $('own').value=PRE.includes(mins)?'':mins;
+  const own=$('own');own.value=mins;own.disabled=state==='on'||state==='off';own.style.setProperty('--at',(mins-25)/1.55+'%');
+  own.setAttribute('aria-valuetext',(mins>59?(mins/60|0)+' h ':'')+(mins%60?mins%60+' min':''));
   $('sets').hidden=asked||(brk&&state!=='done');$('breaks').hidden=!asked;
-  for(const b of $('breaks').children)b.classList.toggle('pick',+b.dataset.b===(mins>=50?15:5));
+  const gift=earned(work.ms+(state==='ready'?total:0));if(asked)$('rest').textContent=`Take your ${gift} min break`;
   $('more').hidden=state==='ready';$('reset').hidden=state==='ready';$('reset').textContent=brk&&state!=='done'?'End break':'Reset';
-  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?'Paused. Your coffee’s still warm.':state==='ready'?'Sunset now. It’s night when you’re done.':brk?'Break’s over. Ready when you are.':'Time’s up. Go stretch, you earned it.';
+  $('note').textContent=state==='on'?(brk?'Back at ':'Done at ')+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):state==='off'?'Paused. Your coffee’s still warm.':state==='ready'?`Finish up, earn a ${gift} min break.`:brk?'Break’s over. Ready when you are.':longOne(work.ms)>longOne(work.rest)?`${longOne(work.ms)*100} min today. This one’s a long break.`:'Time’s up. Go stretch, you earned it.';
   wake();keep();
 }
 function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
@@ -195,12 +198,10 @@ function go(){
 }
 function finish(){state='done';left=0;Band.ring();track(mode==='work'?'cafe_timer_done':'cafe_timer_break_done',{minutes:Math.round(total/6e4),season:'winter'});ui();stir()}
 $('go').onclick=go;$('reset').onclick=()=>set(mins);
-$('breaks').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode='break';total=left=b.dataset.b*6e4;track('cafe_timer_break',{minutes:+b.dataset.b});run();paint()};
+$('rest').onclick=()=>{count();const m=earned(work.ms);work.rest=work.ms;mode='break';total=left=m*6e4;track('cafe_timer_break',{minutes:m});run();paint()};
 $('more').onclick=()=>{if(state==='done'){total=left=3e5;run();paint();return}
   if(state==='on'){count();left=Math.max(0,end-Date.now())}left+=3e5;total+=3e5;if(state==='on')run();else keep();paint()};
-$('sets').onclick=e=>{const b=e.target.closest('button');if(b)set(+b.dataset.m)};
-$('own').onchange=e=>{const v=Math.round(+e.target.value);v>=1?set(Math.min(180,v)):ui()};
-$('own').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('own').oninput=e=>set(+e.target.value);
 let lock=null;async function wake(){try{if(state==='on'&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(state!=='on'&&lock)lock.release()}catch{}}
 document.addEventListener('visibilitychange',()=>{paint();wake()});
 setInterval(paint,200);
@@ -214,7 +215,7 @@ $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{}};
 document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen';
 document.addEventListener('keydown',e=>{stir();if(e.target.matches('input,button,a'))return;if(e.code==='Space'){e.preventDefault();go()}});
-let quiet;function stir(){document.body.classList.remove('idle');clearTimeout(quiet);quiet=setTimeout(()=>{if(state==='on'&&!document.activeElement?.matches('#own'))document.body.classList.add('idle')},5000)}
+let quiet;function stir(){document.body.classList.remove('idle');clearTimeout(quiet);quiet=setTimeout(()=>{if(state==='on')document.body.classList.add('idle')},5000)}
 for(const t of ['pointermove','pointerdown','focusin'])addEventListener(t,stir);
 
 /* ---- picture ---- */

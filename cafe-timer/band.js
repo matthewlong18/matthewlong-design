@@ -3,10 +3,10 @@
    audio/ and add its name to SONGS. With two or more, they play in turn and "Next record" shows. */
 const SONGS=['slow-pour.mp3'],AUDIO='/cafe-timer/audio/';
 /* What the announcer says as each cup lands. DAY is a 3 hour work day: a cup every 20 minutes, an hour call
-   every third one. "hour-one" plays at the day's first Start. After 3 hours, BONUS goes round and round. */
-const DAY=['noice','double-shot','hour-one-complete','impressive','flawless','final-hour','perfect-pour','caffeinated','legendary'];
-const BONUS=['smooth','noice','unstoppable','impressive','perfect-pour','double-shot'];
-const lineFor=n=>DAY[n-1]||BONUS[(n-10)%BONUS.length];
+   every third one. "hour-one" plays at the day's first Start. From 3 hours on, BONUS goes round and round. */
+const DAY=['smooth','double-shot','hour-one-complete','impressive','flawless','final-hour','caffeinated','legendary'];
+const BONUS=['unstoppable','smooth','impressive','double-shot','flawless','caffeinated'];
+const lineFor=n=>DAY[n-1]||BONUS[(n-1-DAY.length)%BONUS.length];
 function makeBand(AC){
   let c,master,bus,verb,room,noise,timer,bar=0,when=0,rec=0,on=false,bellNodes=[],bellAt=0;
   const hz=m=>440*2**((m-69)/12),R=Math.random;
