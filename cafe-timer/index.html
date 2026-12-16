@@ -98,7 +98,7 @@ footer .row{flex-wrap:nowrap}footer button{white-space:nowrap}
 <div id="sets" class="row fade" role="group" aria-label="Minutes"></div>
 <div id="breaks" class="row fade" role="group" aria-label="Take a break" hidden><button data-b="5">5 min break</button><button data-b="15">15 min break</button></div>
 <div class="row fade"><button id="go">Start</button><button id="more">+5 min</button><button id="reset">Reset</button></div>
-<div id="sound" class="row fade"><button id="music" aria-pressed="false">Music</button><button id="cafe" aria-pressed="false">Café sounds</button><button id="next" hidden>Next record</button></div>
+<div id="sound" class="row fade"><button id="music" aria-pressed="false">Music</button><button id="cafe" aria-pressed="false" aria-label="Café sounds">Café</button><button id="voice" aria-pressed="true">Announcer</button><button id="next" hidden>Next record</button></div>
 </main>
 <footer class="fade"><a href="https://matthewlong.design/?utm_source=cafe-timer&utm_campaign=winter" target="_blank" rel="noopener">matthewlong.design</a><span class="row"><button id="add" hidden>Add to phone</button><button id="full" hidden>Full screen</button></span></footer>
 <script src="/cafe-timer/band.js"></script>
@@ -136,7 +136,7 @@ function pour(){
     const from=k*EACH,c=Math.min(EACH,show-from);if(c<1)continue;
     out+=`<ellipse cx="${SPOTS[k][0]+3}" cy="${SPOTS[k][1]+1}" rx="15" ry="4" fill="#2a130a" opacity=".35"/>`;
     for(let j=c-1;j>=0;j--)out+=cup(SPOTS[k][0],SPOTS[k][1]-j*8,from+j,j===c-1,isNew&&from+j===n-1)}
-  $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink();track('cafe_timer_cup',{cups:n})}
+  $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink(n,left);track('cafe_timer_cup',{cups:n})}
 }
 function count(){ // add the work done since we last looked, never past the end of the timer
   if(work.day!==day())work={day:day(),ms:0,at:Date.now()};
@@ -175,7 +175,7 @@ function ui(){
   wake();keep();
 }
 function set(m){count();mins=m;store.set({mins:m});mode='work';total=left=m*60e3;state='ready';Band.bell(0);ui();paint()}
-function run(){count();work.at=Date.now();end=Date.now()+left;state='on';Band.wake();Band.bell(left/1000);ui()}
+function run(){count();work.at=Date.now();end=Date.now()+left;state='on';Band.wake();Band.bell(left/1000,mode==='work');ui()}
 function go(){
   if(state==='on'){count();left=Math.max(0,end-Date.now());state='off';Band.bell(0);ui();return}
   if(state==='done'){mode='work';left=total=mins*60e3}
@@ -196,6 +196,8 @@ setInterval(paint,200);
 
 /* ---- sound and screen ---- */
 for(const k of ['music','cafe'])$(k).onclick=()=>{const on=$(k).getAttribute('aria-pressed')!=='true';$(k).setAttribute('aria-pressed',on);Band[k](on);if(k==='music')$('next').hidden=!on||Band.songs<2};
+const say=v=>{$('voice').setAttribute('aria-pressed',v);Band.announcer(v)};say(store.get().voice!==false);
+$('voice').onclick=()=>{const v=$('voice').getAttribute('aria-pressed')!=='true';store.set({voice:v});say(v)};
 $('next').onclick=()=>Band.next();
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{}};
