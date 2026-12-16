@@ -74,6 +74,7 @@ button[aria-pressed=true]{background:var(--amber)!important;border-color:var(--a
 #sound button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:15px;white-space:nowrap}
 .ear{width:18px;height:18px;flex:none;fill:currentColor;stroke:currentColor;stroke-width:1.600;stroke-linecap:round;stroke-linejoin:round}.ear .yes,.ear .no{fill:none}
 [aria-pressed=true] .no,[aria-pressed=false] .yes{display:none}
+#sound{position:relative}.hush #sound::after{content:'Tap anywhere to start the sound';position:absolute;left:0;top:calc(100% + 5px);font-size:13px;line-height:18px;color:var(--soft)}
 #sound{border-top:1px solid rgba(243,235,221,.2);padding-top:18px}
 footer{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:center;font-size:14px;text-shadow:0 1px 8px #000}
 footer a{color:var(--cream);padding:12px 0}
@@ -215,12 +216,16 @@ document.addEventListener('visibilitychange',()=>{paint();wake()});
 setInterval(paint,200);
 
 /* ---- sound and screen ---- */
-// Music and Café are on unless you turned them off. Phones block sound until a tap, so they begin with Start.
+// Music and Café are on unless you turned them off. We try to play as the page opens. Most browsers block that,
+// so a hint shows and the first tap anywhere starts them.
 const playing={},hear=(k,on)=>{playing[k]=on;Band[k](on);if(k==='music')$('next').hidden=!on||Band.songs<2};
 function jam(){for(const k of ['music','cafe'])if(!playing[k]&&$(k).getAttribute('aria-pressed')==='true')hear(k,true)}
-for(const k of ['music','cafe']){$(k).setAttribute('aria-pressed',store.get()[k]!==false);
-  $(k).onclick=()=>{const on=$(k).getAttribute('aria-pressed')!=='true';$(k).setAttribute('aria-pressed',on);store.set({[k]:on});hear(k,on)}}
-addEventListener('click',()=>{if(state==='on')jam()}); // the app was reopened mid-timer: sound returns on the first tap
+for(const k of ['music','cafe']){$(k).setAttribute('aria-pressed',store.get()['play_'+k]!==false);
+  $(k).onclick=()=>{const on=!playing[k]||$(k).getAttribute('aria-pressed')!=='true';$(k).setAttribute('aria-pressed',on);store.set({['play_'+k]:on});hear(k,on)}}
+let roused=false;
+function rouse(){if(roused)return;roused=true;document.body.classList.remove('hush');jam();if(state==='on')Band.bell(Math.max(0,end-Date.now())/1000,mode==='work')}
+addEventListener('click',rouse);addEventListener('keydown',e=>{if(e.key!=='Escape')rouse()});
+Band.awake().then(ok=>{if(ok)rouse();else if(!roused&&['music','cafe','voice'].some(k=>$(k).getAttribute('aria-pressed')==='true'))document.body.classList.add('hush')});
 const say=v=>{$('voice').setAttribute('aria-pressed',v);Band.announcer(v)};say(store.get().voice!==false);
 $('voice').onclick=()=>{const v=$('voice').getAttribute('aria-pressed')!=='true';store.set({voice:v});say(v)};
 $('next').onclick=()=>Band.next();

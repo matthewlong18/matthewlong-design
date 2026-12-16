@@ -91,6 +91,7 @@ function makeBand(AC){
   const unbell=()=>{for(const o of bellNodes)try{o.stop()}catch{}bellNodes=[];bellAt=0};
   const bellAtTime=t=>{const call=bellWork?'say-break.mp3':'say-fight.mp3';if(voice&&clip[call]){bellNodes=[shot(call,t,.83)];return}if(clip['gong.mp3']){bellNodes=[shot('gong.mp3',t,.9)];return}bellNodes=[];[[0,76],[.9,79],[1.8,84]].forEach(([d,m])=>{for(const [k,v] of [[1,.2],[2.76,.06],[5.4,.025]])bellNodes.push(tone(hz(m)*k,t+d,v,.005,3/k**.5,master))})};
   return{wake:start,
+    async awake(){start();for(let i=0;i<8&&c.state!=='running';i++)await new Promise(r=>setTimeout(r,100));return c.state==='running'}, // did the browser let us play without a tap?
     songs:SONGS.length,
     music(v){start();want=v;if(v)spin();else{const a=player.get(SONGS[song]);if(a&&!a.paused)glide(a,0);coded(false)}},
     cafe(v){start();seats(v)},
@@ -101,7 +102,7 @@ function makeBand(AC){
     open(){const t0=Date.now();if(c)load().then(()=>{if(clip['gong.mp3']&&Date.now()-t0<4e3){shot('gong.mp3',c.currentTime+.05,.65);dip(.55,2.5)}})}, // the gong as work starts, a bit softer than the end
     clink(){if(!c||c.state!=='running'||!(want||cafeOn))return;
       if(clip['cup.mp3'])shot('cup.mp3',c.currentTime+.3,.8);else for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
-    ring(){if(!c)return;if(voice)dip(.35,4.4);if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
+    ring(){if(!c||c.state!=='running'){bellAt=0;return}if(voice)dip(.35,4.4);if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
     _render(o,kind){init(o);if(kind==='music'){bus.gain.value=1.1;on=true;let t=.1;while(t<o.length/o.sampleRate-4)t+=play(t)}else{room.gain.value=.5;clink(2);clink(5)}return o.startRendering()}};
 }
 const Band=makeBand(window.AudioContext||window.webkitAudioContext);
