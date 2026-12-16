@@ -162,7 +162,7 @@ let owed=store.get().owed,told=false;
 const owe=l=>{owed=l;store.set({owed:l})};
 function cupCall(n){ // "Finish it!" owns the last 5 minutes, so an hour call due then waits for the next Start
   const l=lineFor(n);if(left>(total<9e5?6e4:31e4))setTimeout(()=>Band.say(l),550);else if(/hour|legendary/.test(l))owe({l,day:day()})}
-function startCall(){if(owed?.day===day())Band.say(owed.l);owe(null)}
+function startCall(){Band.open();if(owed?.day===day()){const l=owed.l;setTimeout(()=>Band.say(l),1800)}owe(null)} // gong, then any call that was waiting
 function finishCall(){ // 5 minutes to go
   if(left>3e5)told=false;
   if(told||state!=='on'||mode!=='work'||total<9e5||left>3e5||left<9e4)return;

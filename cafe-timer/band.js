@@ -98,6 +98,7 @@ function makeBand(AC){
     bell(s,work=true){bellWork=work;if(!c)return;unbell();if(s>0){bellAt=c.currentTime+s;bellAtTime(bellAt)}},
     announcer(v){voice=v;if(c&&bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}},
     say(line){if(voice&&c)load().then(()=>{const f=`say-${line}.mp3`;if(voice&&clip[f]&&c.state==='running'){shot(f,c.currentTime+.3,1);dip(.6,Math.max(2.4,clip[f].duration-1))}})},
+    open(){const t0=Date.now();if(c)load().then(()=>{if(clip['gong.mp3']&&Date.now()-t0<4e3){shot('gong.mp3',c.currentTime+.05,.65);dip(.55,2.5)}})}, // the gong as work starts, a bit softer than the end
     clink(){if(!c||c.state!=='running'||!(want||cafeOn))return;
       if(clip['cup.mp3'])shot('cup.mp3',c.currentTime+.3,.8);else for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
     ring(){if(!c)return;if(voice)dip(.35,4.4);if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
