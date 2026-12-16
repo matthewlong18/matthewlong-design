@@ -136,7 +136,7 @@ function pour(){
     const from=k*EACH,c=Math.min(EACH,show-from);if(c<1)continue;
     out+=`<ellipse cx="${SPOTS[k][0]+3}" cy="${SPOTS[k][1]+1}" rx="15" ry="4" fill="#2a130a" opacity=".35"/>`;
     for(let j=c-1;j>=0;j--)out+=cup(SPOTS[k][0],SPOTS[k][1]-j*8,from+j,j===c-1,isNew&&from+j===n-1)}
-  $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink(n,left);track('cafe_timer_cup',{cups:n})}
+  $('cups').innerHTML=out;drawn=n;if(isNew){Band.clink();cupCall(n);track('cafe_timer_cup',{cups:n})}
 }
 function count(){ // add the work done since we last looked, never past the end of the timer
   if(work.day!==day())work={day:day(),ms:0,at:Date.now()};
@@ -148,10 +148,21 @@ function count(){ // add the work done since we last looked, never past the end 
 function keep(){saved=Date.now();store.set({work,run:state==='on'||state==='off'?{state,mode,end,left,total}:null})}
 addEventListener('pagehide',()=>{count();keep()});
 let lit=1;
+/* ---- announcer: hour calls, cup calls, and "Finish it!" near the end ---- */
+let owed=store.get().owed,told=false;
+const owe=l=>{owed=l;store.set({owed:l})};
+function cupCall(n){ // in the last minute the gong is next, so an hour call waits for the next Start
+  const l=lineFor(n);if(left>6e4)setTimeout(()=>Band.say(l),550);else if(/hour|legendary/.test(l))owe({l,day:day()})}
+function startCall(){if(work.ms<1e3)Band.say('hour-one');else if(owed?.day===day())Band.say(owed.l);owe(null)}
+function finishCall(){ // 5 minutes to go, kept clear of any cup landing around then
+  if(left>3e5)told=false;
+  if(told||state!=='on'||mode!=='work'||total<9e5||left>3e5||left<9e4)return;
+  const since=work.ms%CUP;if((work.ms>=CUP&&since<12e4)||CUP-since<3e4)return;
+  told=true;Band.say('finish-it')}
 
 function paint(){
   if(state==='on')left=Math.max(0,end-Date.now());
-  count();pour();
+  count();pour();finishCall();
   const t=fmt(left),p=1-left/total;
   if($('clock').textContent!==t){$('clock').textContent=t;$('clock').classList.toggle('long',t.length>5)}
   const T=state==='ready'?'Winter café timer':state==='done'?(mode==='work'?'Time’s up':'Break’s over'):t+(mode==='work'?' · Winter café':' · Break');if(document.title!==T)document.title=T;
@@ -179,8 +190,8 @@ function run(){count();work.at=Date.now();end=Date.now()+left;state='on';Band.wa
 function go(){
   if(state==='on'){count();left=Math.max(0,end-Date.now());state='off';Band.bell(0);ui();return}
   if(state==='done'){mode='work';left=total=mins*60e3}
-  if(state!=='off')track('cafe_timer_start',{minutes:mins,season:'winter'});
-  run();
+  const fresh=state!=='off';if(fresh)track('cafe_timer_start',{minutes:mins,season:'winter'});
+  run();if(fresh)startCall();
 }
 function finish(){state='done';left=0;Band.ring();track(mode==='work'?'cafe_timer_done':'cafe_timer_break_done',{minutes:Math.round(total/6e4),season:'winter'});ui();stir()}
 $('go').onclick=go;$('reset').onclick=()=>set(mins);
@@ -230,6 +241,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/cafe-timer/sw
 /* pick up where we left off */
 {const s=store.get().run;if(s&&s.total>0&&(s.state==='off'||new Date(s.end).toDateString()===day()||s.end>Date.now())){({state,mode,end,left,total}=s)}}
 if(state==='on'&&mode==='work'&&!work.at)work.at=Date.now();
+told=state!=='ready'&&left<3e5;
 shown=mode==='work'?1-(state==='on'?Math.max(0,end-Date.now()):left)/total:left/total;
 ui();paint();
 }</script></body></html>

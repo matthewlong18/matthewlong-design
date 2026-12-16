@@ -2,11 +2,11 @@
    version below plays instead, so the timer is never silent. To add a song: drop the .mp3 in
    audio/ and add its name to SONGS. With two or more, they play in turn and "Next record" shows. */
 const SONGS=['slow-pour.mp3'],AUDIO='/cafe-timer/audio/';
-/* What the announcer says when each cup lands, cup 1 to cup 18 (6 hours). After that it starts over. */
-const LINES=['noice','double-shot','smooth','impressive','flawless','caffeinated',
-  'perfect-pour','noice','smooth','impressive','flawless','unstoppable',
-  'perfect-pour','noice','double-shot','smooth','impressive','legendary'];
-const lineFor=n=>LINES[(n-1)%LINES.length];
+/* What the announcer says as each cup lands. DAY is a 3 hour work day: a cup every 20 minutes, an hour call
+   every third one. "hour-one" plays at the day's first Start. After 3 hours, BONUS goes round and round. */
+const DAY=['noice','double-shot','hour-two','impressive','flawless','final-hour','perfect-pour','caffeinated','legendary'];
+const BONUS=['smooth','noice','unstoppable','impressive','perfect-pour','double-shot'];
+const lineFor=n=>DAY[n-1]||BONUS[(n-10)%BONUS.length];
 function makeBand(AC){
   let c,master,bus,verb,room,noise,timer,bar=0,when=0,rec=0,on=false,bellNodes=[],bellAt=0;
   const hz=m=>440*2**((m-69)/12),R=Math.random;
@@ -65,7 +65,7 @@ function makeBand(AC){
   const clip={},player=new Map;let song=0,want=false,hall,cafeOn=false,loading;
   const get=async f=>{const a=await fetch(AUDIO+f);if(!a.ok)throw a.status;return a};
   function load(){ // short sounds and the café loop, fetched once on the first tap
-    return loading??=Promise.all(['cup.mp3','gong.mp3','cafe-loop.mp3','say-break.mp3','say-fight.mp3',...[...new Set(LINES)].map(l=>`say-${l}.mp3`)].map(async f=>{try{clip[f]=await c.decodeAudioData(await(await get(f)).arrayBuffer())}catch{}})).then(()=>{if(bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}})}
+    return loading??=Promise.all(['cup.mp3','gong.mp3','cafe-loop.mp3','say-break.mp3','say-fight.mp3',...['hour-one','finish-it',...new Set([...DAY,...BONUS])].map(l=>`say-${l}.mp3`)].map(async f=>{try{clip[f]=await c.decodeAudioData(await(await get(f)).arrayBuffer())}catch{}})).then(()=>{if(bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}})}
   function shot(f,t,v){const s=c.createBufferSource();s.buffer=clip[f];s.connect(gain(v,master));s.start(t);return s}
   let voice=true,bellWork=true,dipping;
   function dip(to,secs){ // the music steps back while he talks
@@ -97,8 +97,8 @@ function makeBand(AC){
     next(){skip()},
     bell(s,work=true){bellWork=work;if(!c)return;unbell();if(s>0){bellAt=c.currentTime+s;bellAtTime(bellAt)}},
     announcer(v){voice=v;if(c&&bellAt>c.currentTime+.3){const t=bellAt;unbell();bellAt=t;bellAtTime(t)}},
-    clink(n,left=1e9){if(!c||c.state!=='running'||!(want||cafeOn))return;
-      const f=`say-${lineFor(n)}.mp3`;if(voice&&n&&left>6e4&&clip[f]){shot(f,c.currentTime+.85,1);dip(.6,2.3)} // quiet in the last minute: the gong is next
+    say(line){if(voice&&c)load().then(()=>{const f=`say-${line}.mp3`;if(voice&&clip[f]&&c.state==='running'){shot(f,c.currentTime+.3,1);dip(.6,2.4)}})},
+    clink(){if(!c||c.state!=='running'||!(want||cafeOn))return;
       if(clip['cup.mp3'])shot('cup.mp3',c.currentTime+.3,.8);else for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
     ring(){if(!c)return;if(voice)dip(.35,4.4);if(!bellAt||c.currentTime<bellAt-.6){unbell();bellAtTime(c.currentTime+.05)}bellAt=0},
     _render(o,kind){init(o);if(kind==='music'){bus.gain.value=1.1;on=true;let t=.1;while(t<o.length/o.sampleRate-4)t+=play(t)}else{room.gain.value=.5;clink(2);clink(5)}return o.startRendering()}};
