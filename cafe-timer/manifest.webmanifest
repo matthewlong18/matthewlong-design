@@ -1,7 +1,7 @@
 {
   "id": "/cafe-timer/",
-  "name": "Café Timer",
-  "short_name": "Café Timer",
+  "name": "Quests and Coffee",
+  "short_name": "Quests and Coffee",
   "description": "A cosy focus timer. The light outside the café goes from sunset to night as your time runs down.",
   "start_url": "/cafe-timer/",
   "scope": "/cafe-timer/",

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Winter café timer</title>
+<title>Quests and Coffee · a cosy focus timer</title>
 <meta name="description" content="A cosy focus timer in a snowy Copenhagen café. The light goes from sunset to night as your time runs down.">
 <meta name="theme-color" content="#150d08">
 <link rel="manifest" href="/cafe-timer/manifest.webmanifest">
@@ -9,11 +9,11 @@
 <link rel="apple-touch-icon" href="/cafe-timer/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Café Timer">
+<meta name="apple-mobile-web-app-title" content="Quests and Coffee">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Matthew Long">
-<meta property="og:title" content="Café Timer">
+<meta property="og:title" content="Quests and Coffee">
 <meta property="og:description" content="A cosy focus timer in a snowy Copenhagen café. The light goes from sunset to night as your time runs down.">
 <meta property="og:url" content="https://matthewlong.design/timer">
 <meta property="og:image" content="https://matthewlong.design/cafe-timer/og.jpg">
@@ -91,7 +91,7 @@ footer .row{flex-wrap:nowrap}footer button{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.glow,#cups .new{animation:none}.fade{transition:none}}
 </style>
 <main>
-<header class="fade"><h1 id="name">Winter at the café</h1><span id="tally"></span></header>
+<header class="fade"><h1 id="name">Quests and Coffee</h1><span id="tally"></span></header>
 <div id="clock" role="timer" aria-label="Time left">25:00</div>
 <div id="bar"><div id="fill"></div></div>
 <p id="note" aria-live="polite">Sunset now. It’s night when you’re done.</p>
@@ -165,7 +165,7 @@ function paint(){
   count();pour();finishCall();
   const t=fmt(left),p=1-left/total;
   if($('clock').textContent!==t){$('clock').textContent=t;$('clock').classList.toggle('long',t.length>5)}
-  const T=state==='ready'?'Winter café timer':state==='done'?(mode==='work'?'Time’s up':'Break’s over'):t+(mode==='work'?' · Winter café':' · Break');if(document.title!==T)document.title=T;
+  const T=state==='ready'?'Quests and Coffee':state==='done'?(mode==='work'?'Time’s up':'Break’s over'):t+(mode==='work'?' · Quests and Coffee':' · Break');if(document.title!==T)document.title=T;
   $('fill').style.transform=`scaleX(${p})`;
   const day01=mode==='work'?p:1-p; // a break runs the light backwards, from night to sunset
   shown+=(day01-shown)*(Math.abs(day01-shown)>.02?.05:1);
@@ -175,7 +175,7 @@ function paint(){
 }
 function ui(){
   const brk=mode==='break',asked=state==='done'&&!brk;
-  $('name').textContent=brk?'Coffee break':'Winter at the café';
+  $('name').textContent=brk?'Coffee break':'Quests and Coffee';
   $('go').textContent=state==='on'?'Pause':state==='off'?'Resume':state==='ready'?'Start':brk?'Back to work':'Go again';
   for(const b of $('sets').querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.m===mins);
   $('own').value=PRE.includes(mins)?'':mins;
