@@ -62,7 +62,7 @@ function makeBand(AC){
   const bellAtTime=t=>{bellNodes=[];[[0,76],[.9,79],[1.8,84]].forEach(([d,m])=>{for(const [k,v] of [[1,.2],[2.76,.06],[5.4,.025]])bellNodes.push(tone(hz(m)*k,t+d,v,.005,3/k**.5,master))})};
   return{wake:start,
     music(v){start();on=v;if(v&&when<c.currentTime)when=0;tick();fade(bus,v?1.1:0,v?.5:.25)},
-    cafe(v){start();fade(room,v?.38:0,.6)},
+    cafe(v){start();fade(room,v?.15:0,.6)},
     next(){rec=(rec+1)%REC.length;bar=0},
     bell(s){if(!c)return;unbell();if(s>0){bellAt=c.currentTime+s;bellAtTime(bellAt)}},
     clink(){if(c&&c.state==='running')for(const [f,v] of [[2350,.05],[3720,.035],[5480,.02]])tone(f,c.currentTime+.35,v,.003,.35,master)},
